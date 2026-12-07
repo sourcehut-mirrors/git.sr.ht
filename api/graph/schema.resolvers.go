@@ -169,7 +169,7 @@ func (r *gitWebhookSubscriptionResolver) Sample(ctx context.Context, obj *model.
 
 	payloadUUID := uuid.New()
 	webhook := corewebhooks.WebhookContext{
-		User:        auth.ForContext(ctx),
+		UserID:      auth.ForContext(ctx).UserID,
 		PayloadUUID: payloadUUID,
 		Name:        "git",
 		Event:       event.String(),
