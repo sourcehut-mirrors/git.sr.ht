@@ -1,4 +1,8 @@
 {% extends "repo.html" %}
+{% block title %}
+<title>{% if repo.clone_status == 'IN_PROGRESS' %}clone in progress{% else %}{{ view }}{% endif %} &ndash; {{repo.owner.canonical_name}}/{{repo.name}} @ {{domain}}</title>
+{% endblock %}
+
 {% block repohead %}
 {% if repo.clone_status == 'IN_PROGRESS' %}
 <meta http-equiv="refresh" content="5">

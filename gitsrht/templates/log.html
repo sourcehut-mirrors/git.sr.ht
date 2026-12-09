@@ -1,7 +1,9 @@
 {% extends "repo.html" %}
 {% import "utils.html" as utils with context %}
 {% block title %}
-<title>{{repo.owner.canonical_name}}/{{repo.name}}: {% if path != [''] %}{{path_join(*path)}} {% endif %}{{ ref }} - {{cfg("sr.ht", "site-name")}} git</title>
+<title>
+log{% if path != [''] %}: {{path_join(*path)}}{% endif %} &ndash; {{repo.owner.canonical_name}}/{{repo.name}} ({{ref}}) @ {{domain}}
+</title>
 {% endblock %}
 
 {% block repohead %}

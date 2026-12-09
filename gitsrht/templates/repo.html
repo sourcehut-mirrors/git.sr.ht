@@ -1,5 +1,8 @@
 {% extends "layout.html" %}
 {% import "partials/resourcenav.html" as rnav with context %}
+{% block title %}
+<title>{{repo.owner.canonical_name}}/{{repo.name}} @ {{domain}}</title>
+{% endblock %}
 
 {% block head %}
 {% block repohead %}
