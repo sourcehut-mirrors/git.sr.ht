@@ -122,8 +122,7 @@ func main() {
 			return
 		}
 
-		dbrepo, err := loaders.ForContext(ctx).RepositoriesByID.
-			Load(int(repoID))
+		dbrepo, err := model.RepositoryByID(ctx, int(repoID))
 		if err != nil || dbrepo == nil {
 			w.WriteHeader(http.StatusNotFound)
 			w.Write([]byte("Invalid repository ID"))

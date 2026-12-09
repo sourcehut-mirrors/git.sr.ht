@@ -14,6 +14,7 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 
+	"git.sr.ht/~sircmpwn/core-go/auth"
 	"git.sr.ht/~sircmpwn/core-go/database"
 	"git.sr.ht/~sircmpwn/core-go/model"
 )
@@ -34,6 +35,86 @@ type Repository struct {
 	alias  string
 	repo   *RepoWrapper
 	fields *database.ModelFields
+}
+
+func (r *Repository) Select(ctx context.Context) sq.SelectBuilder {
+	user := auth.ForContext(ctx)
+	return database.
+		Select(ctx, r.As("repository")).
+		From(`repository`).
+		LeftJoin(`access ON repository.id = access.repo_id`).
+		Where(sq.Or{
+			sq.Expr(`? IN (access.user_id, repository.owner_id)`, user.UserID),
+			sq.Expr(`repository.visibility != 'PRIVATE'`),
+		})
+}
+
+func RepositoryByID(ctx context.Context, id int) (*Repository, error) {
+	repo := &Repository{}
+	if err := database.WithTx(ctx, &sql.TxOptions{
+		Isolation: 0,
+		ReadOnly:  true,
+	}, func(tx *sql.Tx) error {
+		q := repo.Select(ctx).Where(`repository.id = ?`, id)
+		row := q.RunWith(tx).QueryRowContext(ctx)
+		return row.Scan(database.Scan(ctx, repo)...)
+	}); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return repo, nil
+}
+
+func RepositoryByOwnerID(
+	ctx context.Context,
+	ownerId int,
+	repoName string,
+) (*Repository, error) {
+	repo := &Repository{}
+	if err := database.WithTx(ctx, &sql.TxOptions{
+		Isolation: 0,
+		ReadOnly:  true,
+	}, func(tx *sql.Tx) error {
+		q := repo.Select(ctx).
+			Join(`"user" u ON u.id = repository.owner_id`).
+			Where(`u.id = ?`, ownerId).
+			Where(`repository.name = ?`, repoName)
+		row := q.RunWith(tx).QueryRowContext(ctx)
+		return row.Scan(database.Scan(ctx, repo)...)
+	}); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return repo, nil
+}
+
+func RepositoryByOwner(
+	ctx context.Context,
+	ownerName string,
+	repoName string,
+) (*Repository, error) {
+	repo := &Repository{}
+	if err := database.WithTx(ctx, &sql.TxOptions{
+		Isolation: 0,
+		ReadOnly:  true,
+	}, func(tx *sql.Tx) error {
+		q := repo.Select(ctx).
+			Join(`"user" u ON u.id = repository.owner_id`).
+			Where(`u.username = ?`, ownerName).
+			Where(`repository.name = ?`, repoName)
+		row := q.RunWith(tx).QueryRowContext(ctx)
+		return row.Scan(database.Scan(ctx, repo)...)
+	}); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return repo, nil
 }
 
 func (r *Repository) Repo() *RepoWrapper {

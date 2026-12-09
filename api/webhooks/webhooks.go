@@ -48,7 +48,7 @@ func DeliverGitEvent(ctx context.Context, input model.GitEventInput) bool {
 		panic(err)
 	}
 
-	repo, err := loaders.ForContext(ctx).RepositoriesByID.Load(input.RepositoryID)
+	repo, err := model.RepositoryByID(ctx, input.RepositoryID)
 	if err != nil {
 		panic(err)
 	}

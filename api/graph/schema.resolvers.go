@@ -56,7 +56,7 @@ import (
 
 // Repository is the resolver for the repository field.
 func (r *aCLResolver) Repository(ctx context.Context, obj *model.ACL) (*model.Repository, error) {
-	return loaders.ForContext(ctx).RepositoriesByID.Load(obj.RepoID)
+	return model.RepositoryByID(ctx, obj.RepoID)
 }
 
 // Entity is the resolver for the entity field.
@@ -104,7 +104,7 @@ func (r *commitResolver) Diff(ctx context.Context, obj *model.Commit) (string, e
 
 // Repo is the resolver for the repo field.
 func (r *fileMatchResolver) Repo(ctx context.Context, obj *model.FileMatch) (*model.Repository, error) {
-	return loaders.ForContext(ctx).RepositoriesByID.Load(obj.RepoID)
+	return model.RepositoryByID(ctx, obj.RepoID)
 }
 
 // Client is the resolver for the client field.
@@ -146,7 +146,7 @@ func (r *gitWebhookSubscriptionResolver) Deliveries(ctx context.Context, obj *mo
 
 // Sample is the resolver for the sample field.
 func (r *gitWebhookSubscriptionResolver) Sample(ctx context.Context, obj *model.GitWebhookSubscription, event model.WebhookEvent) (string, error) {
-	repo, err := loaders.ForContext(ctx).RepositoriesByID.Load(obj.RepoID)
+	repo, err := model.RepositoryByID(ctx, obj.RepoID)
 	if err != nil {
 		panic(err) // Invariant
 	}
@@ -169,12 +169,12 @@ func (r *gitWebhookSubscriptionResolver) Sample(ctx context.Context, obj *model.
 
 	payloadUUID := uuid.New()
 	webhook := corewebhooks.WebhookContext{
-		UserID:      auth.ForContext(ctx).UserID,
 		PayloadUUID: payloadUUID,
 		Name:        "git",
 		Event:       event.String(),
 		Subscription: &corewebhooks.WebhookSubscription{
 			ID:         obj.ID,
+			UserID:     auth.ForContext(ctx).UserID,
 			URL:        obj.URL,
 			Query:      obj.Query,
 			AuthMethod: obj.AuthMethod,
@@ -366,8 +366,7 @@ func (r *mutationResolver) CreateRepository(ctx context.Context, name string, vi
 				} else {
 					return valid.Error(ctx, "cloneUrl", "Invalid username")
 				}
-				repo, err := loaders.ForContext(ctx).
-					RepositoriesByOwnerRepoName.Load(loaders.OwnerRepoName{Owner: entity, RepoName: repoName})
+				repo, err := model.RepositoryByOwner(ctx, entity, repoName)
 				if err != nil {
 					panic(err)
 				} else if repo == nil {
@@ -826,7 +825,7 @@ func (r *mutationResolver) UploadArtifact(ctx context.Context, repoID int, revsp
 	bucket, _ := conf.Get("git.sr.ht", "s3-bucket")
 	prefix, _ := conf.Get("git.sr.ht", "s3-prefix")
 
-	repo, err := loaders.ForContext(ctx).RepositoriesByID.Load(repoID)
+	repo, err := model.RepositoryByID(ctx, repoID)
 	if err != nil {
 		return nil, gerrors.Errorf(gerrors.NotFound, "Repository %d not found", repoID)
 	}
@@ -1112,7 +1111,7 @@ func (r *mutationResolver) CreateGitWebhook(ctx context.Context, config model.Gi
 	if err != nil {
 		return nil, err
 	}
-	repo, err := loaders.ForContext(ctx).RepositoriesByID.Load(config.RepositoryID)
+	repo, err := model.RepositoryByID(ctx, config.RepositoryID)
 	if err != nil {
 		return nil, err
 	}
@@ -1547,7 +1546,7 @@ func (r *redirectResolver) OriginalPath(ctx context.Context, obj *model.Redirect
 
 // Repository is the resolver for the repository field.
 func (r *redirectResolver) Repository(ctx context.Context, obj *model.Redirect) (*model.Repository, error) {
-	return loaders.ForContext(ctx).RepositoriesByID.Load(obj.RepositoryID)
+	return model.RepositoryByID(ctx, obj.RepositoryID)
 }
 
 // Artifact is the resolver for the artifact field.
@@ -1988,7 +1987,7 @@ func (r *repositoryResolver) RepoPath(ctx context.Context, obj *model.Repository
 
 // Repo is the resolver for the repo field.
 func (r *sSHKeyResolver) Repo(ctx context.Context, obj *model.SSHKey) (*model.Repository, error) {
-	return loaders.ForContext(ctx).RepositoriesByID.Load(obj.RepoID)
+	return model.RepositoryByID(ctx, obj.RepoID)
 }
 
 // Content is the resolver for the content field.
@@ -2057,7 +2056,7 @@ func (r *treeResolver) Entries(ctx context.Context, obj *model.Tree, cursor *cor
 
 // Repository is the resolver for the repository field.
 func (r *userResolver) Repository(ctx context.Context, obj *model.User, name string) (*model.Repository, error) {
-	repo, err := loaders.ForContext(ctx).RepositoriesByOwnerIDRepoName.Load(loaders.OwnerIDRepoName{OwnerID: obj.ID, RepoName: name})
+	repo, err := model.RepositoryByOwnerID(ctx, obj.ID, name)
 	if err != nil {
 		return nil, err
 	}
