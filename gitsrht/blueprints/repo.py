@@ -244,9 +244,8 @@ def lookup_signature(git_repo, ref, fmt=['tar', 'tar.gz']):
 @repo.route("/<owner>/<repo>/tree/<path:ref>", defaults={"path": ""})
 @repo.route("/<owner>/<repo>/tree/<path:ref>/item/<path:path>")
 def tree(owner, repo, ref, path):
-    if (cfg("git.sr.ht", "damage-control", "no") == "yes"
-            and not current_user):
-        return render_template("disabled.html")
+    if cfg("git.sr.ht", "damage-control", "no") == "yes" and not current_user:
+        return make_response(render_template("disabled.html"), 420)
 
     owner, repo = get_repo_or_redir(owner, repo)
     projects = get_projects(owner, repo.rid)
@@ -544,7 +543,7 @@ def collect_refs(git_repo):
 @repo.route("/<owner>/<repo>/log/<path:ref>/item/<path:path>")
 def log(owner, repo, ref, path):
     if cfg("git.sr.ht", "damage-control", "no") == "yes" and not current_user:
-        return render_template("disabled.html")
+        return make_response(render_template("disabled.html"), 420)
 
     owner, repo = get_repo_or_redir(owner, repo)
     projects = get_projects(owner, repo.rid)
