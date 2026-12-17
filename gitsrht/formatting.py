@@ -59,7 +59,11 @@ def _get_shebang(data):
 
 def _get_lexer(name, data):
     try:
-        return guess_lexer_for_filename(name, data)
+        lexer = guess_lexer_for_filename(name, data)
+        if type(lexer).__name__ == 'MarkdownLexer':
+            # https://www.bugsink.com/blog/missing-html-escaping-in-pygments/
+            return TextLexer()
+        return lexer
     except pygments.util.ClassNotFound:
         try:
             shebang = _get_shebang(data)
